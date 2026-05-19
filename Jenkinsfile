@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_REGISTRY = 'm-saffi' // Your exact Docker Hub username profile path
+        DOCKER_REGISTRY = 'msaffi' // Your exact Docker Hub username profile path
         IMAGE_NAME      = 'user-service'
         IMAGE_TAG       = "1.0.${BUILD_NUMBER}"
     }
