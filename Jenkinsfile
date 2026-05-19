@@ -1,11 +1,6 @@
 pipeline {
     agent any
 
-    // This tells Jenkins to inject the NodeJS plugin tool we configured
-    tools {
-        nodejs 'node-18'
-    }
-
     environment {
         DOCKER_REGISTRY = 'docker.io/m-saffi'
         IMAGE_NAME      = 'user-service'
@@ -21,23 +16,26 @@ pipeline {
         }
 
         stage('Code Testing') {
+            agent {
+                // This tells Jenkins to spin up a pre-built Node container just for testing!
+                docker { 
+                    image 'node:18-alpine' 
+                }
+            }
             steps {
-                echo 'Executing Red-Green-Refactor Automation Tests...'
+                echo 'Executing Red-Green-Refactor Automation Tests inside Node container...'
                 dir("src/${env.IMAGE_NAME}") {
-                    // This block forces Jenkins to explicitly load 'npm' for these tasks
-                    nodejs('node-18') {
-                        sh 'npm install'
-                        sh 'npm test'
-                    }
+                    // Clean and simple shell execution commands
+                    sh 'npm install'
+                    sh 'npm test'
                 }
             }
         }
 
         stage('Docker Build & Push') {
             steps {
-                echo 'Building and pushing container image using native Jenkins Docker plugins...'
+                echo 'Building and pushing container image...'
                 script {
-                    // Uses your saved Docker Hub credentials safely
                     docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials-id') {
                         def customImage = docker.build("${env.DOCKER_REGISTRY}/${env.IMAGE_NAME}:${env.IMAGE_TAG}", "./src/${env.IMAGE_NAME}")
                         customImage.push()
