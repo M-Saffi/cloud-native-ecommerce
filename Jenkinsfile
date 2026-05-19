@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_REGISTRY = 'docker.io/m-saffi'
+        DOCKER_REGISTRY = 'm-saffi' // Your exact Docker Hub username profile path
         IMAGE_NAME      = 'user-service'
         IMAGE_TAG       = "1.0.${BUILD_NUMBER}"
     }
@@ -17,7 +17,6 @@ pipeline {
 
         stage('Code Testing') {
             agent {
-                // This tells Jenkins to spin up a pre-built Node container just for testing!
                 docker { 
                     image 'node:18-alpine' 
                 }
@@ -25,7 +24,6 @@ pipeline {
             steps {
                 echo 'Executing Red-Green-Refactor Automation Tests inside Node container...'
                 dir("src/${env.IMAGE_NAME}") {
-                    // Clean and simple shell execution commands
                     sh 'npm install'
                     sh 'npm test'
                 }
@@ -34,9 +32,10 @@ pipeline {
 
         stage('Docker Build & Push') {
             steps {
-                echo 'Building and pushing container image...'
+                echo 'Building and pushing container image to Docker Hub...'
                 script {
-                    docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials-id') {
+                    // Leaving the registry URL as empty string '' forces it to target Docker Hub cleanly without doubling path prefixes
+                    docker.withRegistry('', 'dockerhub-credentials-id') {
                         def customImage = docker.build("${env.DOCKER_REGISTRY}/${env.IMAGE_NAME}:${env.IMAGE_TAG}", "./src/${env.IMAGE_NAME}")
                         customImage.push()
                         customImage.push('latest')
