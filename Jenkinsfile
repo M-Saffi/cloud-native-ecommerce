@@ -28,21 +28,17 @@ pipeline {
             }
         }
 
-        stage('Docker Build & Tag') {
+        stage('Docker Build & Push') {
             steps {
-                echo 'Building and Tagging the Docker Image...'
-                sh "docker build -t ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} ./src/${IMAGE_NAME}"
-                sh "docker tag ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} ${DOCKER_REGISTRY}/${IMAGE_NAME}:latest"
-            }
-        }
-
-        stage('Push to Docker Hub') {
-            steps {
-                echo 'Securely authenticating and pushing image to public registry...'
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials-id', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    sh "echo \$DOCKER_PASS | docker login -u \$DOCKER_USER --password-stdin"
-                    sh "docker push ${DOCKER_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
-                    sh "docker push ${DOCKER_REGISTRY}/${IMAGE_NAME}:latest"
+                echo 'Building and pushing container image using native Jenkins Docker plugins...'
+                // This replaces raw shell commands and uses your saved credentials ID automatically
+                docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials-id') {
+                    // This builds your image matching your user-service folder
+                    def customImage = docker.build("m-saffi/user-service:1.0.${BUILD_NUMBER}", "./src/user-service")
+                    
+                    // This pushes both the version tag and the latest tag to your profile
+                    customImage.push()
+                    customImage.push('latest')
                 }
             }
         }
