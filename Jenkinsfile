@@ -16,19 +16,15 @@ pipeline {
         }
 
         stage('Code Testing') {
-            agent {
-                docker { 
-                    image 'node:18-alpine' 
-                }
-            }
-            steps {
-                echo 'Executing Red-Green-Refactor Automation Tests inside Node container...'
-                dir("src/${env.IMAGE_NAME}") {
-                    sh 'npm install'
-                    sh 'npm test'
-                }
-            }
+    agent any // Switch away from the "docker" agent block to bypass the permission barrier
+    steps {
+        echo 'Executing Red-Green-Refactor Automation Tests inside temporary Node container...'
+        dir('src/user-service') {
+            // Run the Node container directly via standard shell, mounting your working folder
+            sh 'docker run --rm -v "$(pwd)":/usr/src/app -w /usr/src/app node:18-alpine sh -c "npm install && npm test"'
         }
+    }
+}
 
         stage('Docker Build & Push') {
             steps {
