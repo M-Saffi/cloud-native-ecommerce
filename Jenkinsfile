@@ -31,14 +31,13 @@ pipeline {
         stage('Docker Build & Push') {
             steps {
                 echo 'Building and pushing container image using native Jenkins Docker plugins...'
-                // This replaces raw shell commands and uses your saved credentials ID automatically
-                docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials-id') {
-                    // This builds your image matching your user-service folder
-                    def customImage = docker.build("m-saffi/user-service:1.0.${BUILD_NUMBER}", "./src/user-service")
-                    
-                    // This pushes both the version tag and the latest tag to your profile
-                    customImage.push()
-                    customImage.push('latest')
+                script {
+                    // Wrapping inside a script block resolves the compilation errors completely
+                    docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials-id') {
+                        def customImage = docker.build("m-saffi/user-service:1.0.${BUILD_NUMBER}", "./src/user-service")
+                        customImage.push()
+                        customImage.push('latest')
+                    }
                 }
             }
         }
